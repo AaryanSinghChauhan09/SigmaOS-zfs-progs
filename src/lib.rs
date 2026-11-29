@@ -1,61 +1,70 @@
-// SPDX-License-Identifier: Apache-2.0
-//! SigmaOS-zfs-progs — SigmaOS zfs-progs component inspired by Linux Mint / Omarchy / Arch Linux.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-zfs-progs — low-level ZFS command wrapper for SigmaOS.
 //!
-//! CLI-style tool: subcommand dispatch with fail-fast unknown-command handling.
-//! Principles: single responsibility, fail-fast, defensive programming,
-//! component isolation, stable API, deterministic tests.
-#![forbid(unsafe_code)]
+//! Thin, SigmaOS-native pass-through to `zpool` and `zfs` with
+//! consistent error handling and a few convenience summaries.
+//!
+//! Library layer holds pure helpers (argument validation, pool/dataset
+//! name checks); the binary dispatches subcommands.
 
-use std::fmt;
-/// Errors for `ToolError` operations. Fail-fast: invalid input is rejected.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ToolError {
-    /// Tool name must not be empty
-    EmptyName,
-    /// Unrecognized subcommand
-    UnknownCommand(String),
-    /// Subcommand requires arguments
-    MissingArgs(String),
-}
-
-impl fmt::Display for ToolError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::EmptyName => write!(f, "tool name must not be empty"),
-            Self::UnknownCommand(x) => write!(f, "unrecognized subcommand: {x}"),
-            Self::MissingArgs(x) => write!(f, "subcommand requires arguments: {x}"),
-        }
+/// Validate a ZFS pool name: starts with a letter, then alnum/`_`/`-`/`:`.
+pub fn valid_pool_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() => {}
+        _ => return false,
     }
+    chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':'))
+        && name.len() <= 256
 }
 
-impl std::error::Error for ToolError {}
-
-/// A command-line tool with a small fixed subcommand set.
-#[derive(Debug)]
-pub struct Tool {
-    name: String,
-}
-
-impl Tool {
-    /// Create the tool; fails fast on empty name.
-    pub fn new(name: impl Into<String>) -> Result<Self, ToolError> {
-        let name = name.into();
-        if name.trim().is_empty() { return Err(ToolError::EmptyName); }
-        Ok(Self { name })
+/// Validate a dataset name (`pool` or `pool/path/...`), no snapshot `@`.
+pub fn valid_dataset_name(name: &str) -> bool {
+    if name.is_empty() || name.contains('@') {
+        return false;
     }
+    let mut parts = name.split('/');
+    match parts.next() {
+        Some(pool) if valid_pool_name(pool) => {}
+        _ => return false,
+    }
+    parts.all(|p| {
+        !p.is_empty()
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    })
+}
 
-    /// Tool name.
-    pub fn name(&self) -> &str { &self.name }
+/// True when `arg` looks like a `dataset@snapshot` identifier.
+pub fn is_snapshot_ref(arg: &str) -> bool {
+    arg.split_once('@').is_some_and(|(ds, snap)| {
+        !ds.is_empty() && !snap.is_empty() && valid_dataset_name(ds)
+    })
+}
 
-    /// Dispatch a subcommand. Supported: `status`, `version`, `help`.
-    /// Commands needing args that get none fail fast.
-    pub fn run(&self, args: &[&str]) -> Result<String, ToolError> {
-        match args.first().copied().unwrap_or("help") {
-            "status" => Ok(format!("{}: ready", self.name)),
-            "version" => Ok(format!("{}: 0.1.0", self.name)),
-            "help" => Ok(format!("{}: commands: status, version, help", self.name)),
-            other => Err(ToolError::UnknownCommand(other.to_string())),
-        }
+/// Commands allowed for the raw `zfs` passthrough (read-mostly plus
+/// mutating verbs users legitimately need; destructive `destroy`
+/// still allowed — it is the tool's purpose).
+pub const ZFS_PASSTHROUGH: &[&str] = &[
+    "list", "get", "set", "snapshot", "rollback", "clone", "destroy",
+    "rename", "mount", "unmount", "hold", "release", "allow", "unallow",
+    "create", "recv", "send", "bookmark", "upgrade",
+];
+
+/// Commands allowed for the raw `zpool` passthrough.
+pub const ZPOOL_PASSTHROUGH: &[&str] = &[
+    "status", "list", "get", "set", "scrub", "resilver", "checkpoint",
+    "clear", "history", "events", "iostat", "import", "export",
+    "create", "destroy", "offline", "online", "attach", "detach",
+    "add", "remove", "replace", "split", "reguid",
+];
+
+/// Whether `cmd` is permitted in the passthrough allowlist.
+pub fn passthrough_allowed(kind: &str, cmd: &str) -> bool {
+    match kind {
+        "zfs" => ZFS_PASSTHROUGH.contains(&cmd),
+        "zpool" => ZPOOL_PASSTHROUGH.contains(&cmd),
+        _ => false,
     }
 }
 
@@ -64,45 +73,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn status_and_version() {
-        let t = Tool::new("demo").unwrap();
-        assert_eq!(t.run(&["status"]).unwrap(), "demo: ready");
-        assert!(t.run(&["version"]).unwrap().contains("0.1.0"));
+    fn pool_names() {
+        assert!(valid_pool_name("tank"));
+        assert!(valid_pool_name("tank-01"));
+        assert!(valid_pool_name("rpool:zone"));
+        assert!(!valid_pool_name("1tank"));
+        assert!(!valid_pool_name(""));
+        assert!(!valid_pool_name("ta nk"));
+        assert!(!valid_pool_name("tank/home"));
     }
 
     #[test]
-    fn no_args_shows_help() {
-        let t = Tool::new("demo").unwrap();
-        assert!(t.run(&[]).unwrap().contains("commands"));
+    fn dataset_names() {
+        assert!(valid_dataset_name("tank"));
+        assert!(valid_dataset_name("tank/home/user"));
+        assert!(valid_dataset_name("tank/data-2024.v2"));
+        assert!(!valid_dataset_name(""));
+        assert!(!valid_dataset_name("tank@snap"));
+        assert!(!valid_dataset_name("1bad/ds"));
+        assert!(!valid_dataset_name("tank//home"));
     }
 
     #[test]
-    fn unknown_command_fails() {
-        let t = Tool::new("demo").unwrap();
-        assert!(matches!(t.run(&["bogus"]), Err(ToolError::UnknownCommand(_))));
+    fn snapshot_refs() {
+        assert!(is_snapshot_ref("tank/home@auto-1"));
+        assert!(!is_snapshot_ref("tank/home"));
+        assert!(!is_snapshot_ref("@snap"));
+        assert!(!is_snapshot_ref("tank@"));
     }
 
     #[test]
-    fn empty_name_fails() {
-        assert!(Tool::new(" ").is_err());
-    }
-
-}
-
-/// Backwards-compatible component handle (kept for existing callers/tests).
-#[derive(Debug, Default)]
-pub struct Component {
-    name: &'static str,
-}
-
-impl Component {
-    /// Create the component handle.
-    pub fn new() -> Self {
-        Self { name: "SigmaOS Component" }
-    }
-
-    /// Component label.
-    pub fn name(&self) -> &'static str {
-        self.name
+    fn passthrough_allowlist() {
+        assert!(passthrough_allowed("zfs", "list"));
+        assert!(passthrough_allowed("zfs", "destroy"));
+        assert!(passthrough_allowed("zpool", "scrub"));
+        assert!(!passthrough_allowed("zfs", "bogus-cmd"));
+        assert!(!passthrough_allowed("evil", "list"));
     }
 }

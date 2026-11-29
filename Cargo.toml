@@ -8,3 +8,7 @@ edition = "2021"
 [lib]
 name = "sigmaos_zfs_progs"
 path = "src/lib.rs"
+
+[[bin]]
+name = "sigmaos-zfs-progs"
+path = "src/main.rs"
