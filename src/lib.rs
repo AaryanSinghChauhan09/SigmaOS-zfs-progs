@@ -110,4 +110,55 @@ mod tests {
         assert!(!passthrough_allowed("zfs", "bogus-cmd"));
         assert!(!passthrough_allowed("evil", "list"));
     }
+
+    #[test]
+    fn pool_name_length_boundary() {
+        // Arrange
+        let long = "a".repeat(257);
+        let ok = "a".repeat(256);
+        // Act / Assert
+        assert!(!valid_pool_name(&long));
+        assert!(valid_pool_name(&ok));
+    }
+
+    #[test]
+    fn dataset_rejects_snapshot_at_sign() {
+        // Arrange / Act / Assert
+        assert!(!valid_dataset_name("tank/home@snap"));
+        assert!(valid_dataset_name("tank/home"));
+    }
+
+    #[test]
+    fn snapshot_ref_requires_valid_dataset_part() {
+        // Arrange / Act / Assert
+        assert!(!is_snapshot_ref("1bad/ds@snap"));
+        assert!(is_snapshot_ref("tank/ds@snap-1"));
+    }
+
+    #[test]
+    fn passthrough_lists_have_no_duplicates() {
+        // Arrange
+        let mut z = ZFS_PASSTHROUGH.to_vec();
+        z.sort();
+        z.dedup();
+        // Act / Assert
+        assert_eq!(z.len(), ZFS_PASSTHROUGH.len());
+    }
+
+    #[test]
+    fn passthrough_unknown_kind_rejected() {
+        // Arrange / Act / Assert
+        assert!(!passthrough_allowed("mount", "list"));
+        assert!(!passthrough_allowed("", "list"));
+        assert!(!passthrough_allowed("zfs", "bogus"));
+    }
+
+    #[test]
+    fn dataset_nested_and_versioned_names() {
+        // Arrange / Act / Assert
+        assert!(valid_dataset_name("tank/a/b/c"));
+        assert!(!valid_dataset_name("tank/a//b"));
+        assert!(valid_dataset_name("tank/v1.2_data"));
+    }
+
 }
