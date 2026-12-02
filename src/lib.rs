@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! sigmaos-zfs-progs — low-level ZFS command wrapper for SigmaOS.
 //!
