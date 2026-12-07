@@ -1,5 +1,4 @@
 #![forbid(unsafe_code)]
-
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! sigmaos-zfs-progs — low-level ZFS command wrapper for SigmaOS.
 //!
@@ -16,8 +15,7 @@ pub fn valid_pool_name(name: &str) -> bool {
         Some(c) if c.is_ascii_alphabetic() => {}
         _ => return false,
     }
-    chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':'))
-        && name.len() <= 256
+    chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')) && name.len() <= 256
 }
 
 /// Validate a dataset name (`pool` or `pool/path/...`), no snapshot `@`.
@@ -39,26 +37,44 @@ pub fn valid_dataset_name(name: &str) -> bool {
 
 /// True when `arg` looks like a `dataset@snapshot` identifier.
 pub fn is_snapshot_ref(arg: &str) -> bool {
-    arg.split_once('@').is_some_and(|(ds, snap)| {
-        !ds.is_empty() && !snap.is_empty() && valid_dataset_name(ds)
-    })
+    arg.split_once('@')
+        .is_some_and(|(ds, snap)| !ds.is_empty() && !snap.is_empty() && valid_dataset_name(ds))
 }
 
 /// Commands allowed for the raw `zfs` passthrough (read-mostly plus
 /// mutating verbs users legitimately need; destructive `destroy`
 /// still allowed — it is the tool's purpose).
 pub const ZFS_PASSTHROUGH: &[&str] = &[
-    "list", "get", "set", "snapshot", "rollback", "clone", "destroy",
-    "rename", "mount", "unmount", "hold", "release", "allow", "unallow",
-    "create", "recv", "send", "bookmark", "upgrade",
+    "list", "get", "set", "snapshot", "rollback", "clone", "destroy", "rename", "mount", "unmount",
+    "hold", "release", "allow", "unallow", "create", "recv", "send", "bookmark", "upgrade",
 ];
 
 /// Commands allowed for the raw `zpool` passthrough.
 pub const ZPOOL_PASSTHROUGH: &[&str] = &[
-    "status", "list", "get", "set", "scrub", "resilver", "checkpoint",
-    "clear", "history", "events", "iostat", "import", "export",
-    "create", "destroy", "offline", "online", "attach", "detach",
-    "add", "remove", "replace", "split", "reguid",
+    "status",
+    "list",
+    "get",
+    "set",
+    "scrub",
+    "resilver",
+    "checkpoint",
+    "clear",
+    "history",
+    "events",
+    "iostat",
+    "import",
+    "export",
+    "create",
+    "destroy",
+    "offline",
+    "online",
+    "attach",
+    "detach",
+    "add",
+    "remove",
+    "replace",
+    "split",
+    "reguid",
 ];
 
 /// Whether `cmd` is permitted in the passthrough allowlist.
@@ -162,5 +178,4 @@ mod tests {
         assert!(!valid_dataset_name("tank/a//b"));
         assert!(valid_dataset_name("tank/v1.2_data"));
     }
-
 }

@@ -3,7 +3,9 @@
 //! Passthrough to `zfs`/`zpool` restricted to a known command allowlist,
 //! plus a few convenience summaries.
 
-use sigmaos_zfs_progs::{is_snapshot_ref, passthrough_allowed, valid_dataset_name, valid_pool_name};
+use sigmaos_zfs_progs::{
+    is_snapshot_ref, passthrough_allowed, valid_dataset_name, valid_pool_name,
+};
 use std::env;
 use std::path::PathBuf;
 use std::process::{exit, Command};
@@ -36,7 +38,9 @@ fn need_prog(prog: &str) -> PathBuf {
     match which(prog) {
         Some(p) => p,
         None => {
-            eprintln!("[zfs-progs] {prog} is not installed\nInstall with: sudo pacman -S zfs-utils");
+            eprintln!(
+                "[zfs-progs] {prog} is not installed\nInstall with: sudo pacman -S zfs-utils"
+            );
             exit(1);
         }
     }
@@ -112,7 +116,16 @@ fn main() {
                 eprintln!("[zfs-progs] usage: sigmaos-zfs-progs snapshots <dataset>");
                 exit(2);
             }
-            exit(run(&need_prog("zfs"), &["list".into(), "-t".into(), "snapshot".into(), "-r".into(), ds]));
+            exit(run(
+                &need_prog("zfs"),
+                &[
+                    "list".into(),
+                    "-t".into(),
+                    "snapshot".into(),
+                    "-r".into(),
+                    ds,
+                ],
+            ));
         }
         other => {
             eprintln!("[zfs-progs] unknown command: {other}\n{USAGE}");
