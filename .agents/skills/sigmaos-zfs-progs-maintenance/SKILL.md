@@ -1,6 +1,6 @@
 ---
 name: sigmaos-zfs-progs-maintenance
-description: Maintain SigmaOS-zfs-progs (sigmaos): Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries.
+description: "Maintain SigmaOS-zfs-progs (sigmaos): Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries."
 ---
 
 # SigmaOS-zfs-progs Maintenance & Parity Skill
