@@ -42,7 +42,7 @@ Part of the SigmaOS multi-repository component ecosystem.
 
 ## See Also
 
-- [[SigmaOS-zfs]] - High-level dataset/snapshot manager
-- [[SigmaOS-zfs-snapshots]] - Snapshot scheduling
-- [[SigmaOS-btrfs-subvols]] - Btrfs subvolume manager
-- [[SigmaOS-filesystem-manager]] - Filesystem management
+- [SigmaOS-zfs](https://github.com/AaryanSinghChauhan09/SigmaOS-zfs) - High-level dataset/snapshot manager
+- [SigmaOS-zfs-snapshots](https://github.com/AaryanSinghChauhan09/SigmaOS-zfs-snapshots) - Snapshot scheduling
+- [SigmaOS-btrfs-subvols](https://github.com/AaryanSinghChauhan09/SigmaOS-btrfs-subvols) - Btrfs subvolume manager
+- [SigmaOS-fs-admin](https://github.com/AaryanSinghChauhan09/SigmaOS-fs-admin) - Filesystem management
