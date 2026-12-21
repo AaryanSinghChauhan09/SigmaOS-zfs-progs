@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-zfs-progs
 - **Description:** Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries.
-- **Implementation:** Rust crate — 2 source file(s), ~316 LOC
+- **Implementation:** Rust — 3 source file(s), ~326 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 2
 - **Last commit:** docs(readme): convert wiki-style links to GitHub links; fix dead targets (2026-12-21)
