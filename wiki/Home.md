@@ -4,7 +4,7 @@ Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name va
 
 ## Overview
 
-`SigmaOS-zfs-progs` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-zfs-progs` — Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
