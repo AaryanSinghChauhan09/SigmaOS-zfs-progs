@@ -3,7 +3,7 @@ name = "sigmaos_zfs_progs"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS zfs-progs component"
+description = "Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries."
 
 [dependencies]
 
