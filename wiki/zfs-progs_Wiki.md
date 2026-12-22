@@ -4,7 +4,7 @@ Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name va
 
 ## Component contract
 
-- **Provides:** zfs_progs_wrapper
+- **Provides:** `zfs_progs_wrapper`
 - **Maturity:** Stable
 
 ## Engineering principles
