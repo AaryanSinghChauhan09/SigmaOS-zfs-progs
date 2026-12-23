@@ -4,6 +4,7 @@ kind = "cli_tool"
 version = "0.1.0"
 format = "rust"
 id = "sigmaos-zfs-progs"
+language = "rust"
 license = "GPL-3.0-or-later"
 description = "Low-level ZFS wrapper — allowlisted zfs/zpool passthrough with dataset-name validation and convenience summaries."
 
